@@ -66,52 +66,85 @@
     .logout-btn { background: none; border: none; color: #71717a; font-size: 0.875rem; cursor: pointer; margin-top: 1rem; }
     .logout-btn:hover { color: #d4d4d8; }
 
-    /* Player */
-    .player { min-height: 100vh; }
-    .player-top { background: linear-gradient(to bottom, #27272a, #09090b); padding: 1.5rem; }
-    .back-btn { background: none; border: none; color: #a1a1aa; font-size: 0.875rem; cursor: pointer; margin-bottom: 1rem; display: block; }
+    /* ── CD Player ── */
+    .player { height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1a1e 0%, #0e0e10 100%); }
+    .player-header { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: linear-gradient(180deg, #222226, #1a1a1e); border-bottom: 1px solid #2a2a2e; flex-shrink: 0; }
+    .back-btn { background: none; border: none; color: #a1a1aa; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; }
     .back-btn:hover { color: #fff; }
 
-    .art-img { width: 14rem; height: 14rem; border-radius: 0.5rem; margin: 0 auto; display: block; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
-    .art-placeholder { width: 14rem; height: 14rem; border-radius: 0.5rem; margin: 0 auto; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 3.75rem; color: #52525b; }
+    .player-body { flex: 1; display: flex; overflow: hidden; }
 
-    .track-info { text-align: center; margin-top: 1rem; padding: 0 1rem; }
-    .track-info h2 { font-size: 1.125rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track-info .artist { color: #a1a1aa; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track-info .album { color: #52525b; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Left panel — CD player unit */
+    .cdplayer-panel { width: 420px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 1.5rem 2rem 1.25rem; background: linear-gradient(180deg, #1e1e22 0%, #141416 50%, #1e1e22 100%); background-image: linear-gradient(180deg, #1e1e22 0%, #141416 50%, #1e1e22 100%), repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.01) 2px, rgba(255,255,255,0.01) 4px); border-right: 1px solid #2a2a2e; overflow-y: auto; }
 
-    .progress-bar { margin: 0.75rem 1rem 0; }
-    .progress-track { width: 100%; background: #27272a; border-radius: 9999px; height: 0.375rem; overflow: hidden; }
-    .progress-fill { background: #22c55e; height: 100%; transition: width 1s linear; }
-    .progress-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #71717a; margin-top: 0.25rem; }
+    /* Disc tray */
+    .disc-tray { width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, #0a0a0c 0%, #111114 40%, #0a0a0c 100%); box-shadow: inset 0 2px 12px rgba(0,0,0,0.8), 0 2px 8px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 1.25rem; }
+    .disc { width: 190px; height: 190px; border-radius: 50%; position: relative; animation: disc-spin 3s linear infinite; animation-play-state: paused; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+    .disc.spinning { animation-play-state: running; }
+    .disc-art { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    .disc-art-placeholder { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #27272a, #18181b); }
+    .disc-hole { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; border-radius: 50%; background: #0a0a0c; border: 3px solid #2a2a2e; transform: translate(-50%, -50%); z-index: 2; }
+    .disc-ring { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.06); transform: translate(-50%, -50%); }
+    @keyframes disc-spin { to { transform: rotate(360deg); } }
 
-    .controls { display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem; }
-    .ctrl-btn { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #27272a; border: none; color: #fff; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
-    .ctrl-btn:hover { background: #3f3f46; }
-    .ctrl-btn:disabled { opacity: 0.4; cursor: default; }
-    .play-btn { width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #fff; border: none; color: #000; font-size: 1.25rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
-    .play-btn:hover { background: #e4e4e7; }
+    /* LCD display */
+    .lcd { width: 100%; max-width: 320px; background: #0a1a0a; border: 2px solid #2a2a2e; border-radius: 6px; padding: 12px 16px; margin-bottom: 1.25rem; font-family: "Courier New", Courier, monospace; position: relative; overflow: hidden; box-shadow: inset 0 1px 6px rgba(0,0,0,0.6); flex-shrink: 0; }
+    .lcd::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px); pointer-events: none; }
+    .lcd-title { color: #33ff33; font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lcd-artist { color: #22cc22; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .lcd-album { color: #1a991a; font-size: 0.65rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .lcd-progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: #33ff33; font-size: 0.7rem; }
+    .lcd-bar { flex: 1; height: 6px; background: #0d2a0d; border-radius: 3px; overflow: hidden; }
+    .lcd-bar-fill { height: 100%; background: #33ff33; transition: width 1s linear; }
+    .lcd-idle { color: #1a661a; font-size: 0.7rem; margin-top: 6px; }
 
-    .scan-row { display: flex; justify-content: center; margin-top: 1.25rem; }
-    .scan-btn { padding: 0.5rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-    .scan-off { background: transparent; border: 1px solid #52525b; color: #a1a1aa; }
-    .scan-off:hover { border-color: #a1a1aa; color: #e4e4e7; }
+    /* Transport controls */
+    .controls { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 1rem; flex-shrink: 0; }
+    .ctrl-btn { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(180deg, #2a2a2e, #1e1e22); border: 1px solid #3a3a3e; color: #ccc; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; box-shadow: 0 2px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05); }
+    .ctrl-btn:hover { background: linear-gradient(180deg, #3a3a3e, #2a2a2e); color: #fff; }
+    .ctrl-btn:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); transform: translateY(1px); }
+    .ctrl-btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+    .play-btn { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(180deg, #333338, #222226); border: 2px solid #4a4a4e; color: #fff; font-size: 1.3rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; box-shadow: 0 3px 8px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08); }
+    .play-btn:hover { background: linear-gradient(180deg, #3e3e42, #2a2a2e); }
+    .play-btn:active { box-shadow: inset 0 2px 6px rgba(0,0,0,0.6); transform: translateY(1px); }
+    .play-btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+
+    .scan-row { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 0.5rem; flex-shrink: 0; }
+    .scan-btn { padding: 0.4rem 1.1rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .scan-off { background: transparent; border: 1px solid #3a3a3e; color: #71717a; }
+    .scan-off:hover { border-color: #71717a; color: #a1a1aa; }
     .scan-on { background: #22c55e; border: 1px solid #22c55e; color: #000; }
+    .track-counter { color: #52525b; font-size: 0.75rem; flex-shrink: 0; }
 
-    .track-counter { text-align: center; color: #52525b; font-size: 0.75rem; margin-top: 0.5rem; }
-
-    /* Track list */
-    .track-list { max-height: 16rem; overflow-y: auto; }
-    .track-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 1.25rem; cursor: pointer; transition: background 0.2s; }
-    .track-row:hover { background: #18181b; }
-    .track-row.active { background: rgba(39,39,42,0.8); }
-    .track-thumb { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; object-fit: cover; }
-    .track-thumb-placeholder { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; background: #27272a; display: flex; align-items: center; justify-content: center; color: #52525b; font-size: 0.75rem; }
+    /* Right panel — track list */
+    .tracklist-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+    .tracklist-header { padding: 0.75rem 1.25rem; border-bottom: 1px solid #1e1e22; flex-shrink: 0; font-size: 0.8rem; color: #52525b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .track-list { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3a3e #0e0e10; }
+    .track-list::-webkit-scrollbar { width: 6px; }
+    .track-list::-webkit-scrollbar-track { background: #0e0e10; }
+    .track-list::-webkit-scrollbar-thumb { background: #3a3a3e; border-radius: 3px; }
+    .track-list::-webkit-scrollbar-thumb:hover { background: #52525b; }
+    .track-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1.25rem; cursor: pointer; transition: background 0.15s; border-left: 3px solid transparent; }
+    .track-row:hover { background: rgba(255,255,255,0.03); }
+    .track-row.active { background: rgba(34,197,94,0.06); border-left-color: #22c55e; }
+    .track-num { width: 2rem; text-align: right; font-size: 0.75rem; color: #3a3a3e; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .track-row.active .track-num { color: #22c55e; }
+    .track-thumb { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; object-fit: cover; flex-shrink: 0; }
+    .track-thumb-placeholder { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; background: #1e1e22; display: flex; align-items: center; justify-content: center; color: #3a3a3e; font-size: 0.75rem; flex-shrink: 0; }
     .track-row-info { flex: 1; min-width: 0; }
     .track-row-info p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track-row-name { font-size: 0.875rem; }
-    .track-row-name.playing { color: #22c55e; font-weight: 500; }
-    .track-row-artist { font-size: 0.75rem; color: #71717a; }
+    .track-row-name { font-size: 0.85rem; color: #d4d4d8; }
+    .track-row-name.playing { color: #22c55e; font-weight: 600; }
+    .track-row-artist { font-size: 0.7rem; color: #52525b; }
+    .track-row-duration { font-size: 0.7rem; color: #3a3a3e; flex-shrink: 0; }
+
+    @media (max-width: 700px) {
+      .player-body { flex-direction: column; }
+      .cdplayer-panel { width: 100%; border-right: none; border-bottom: 1px solid #2a2a2e; padding: 1rem; }
+      .disc-tray { width: 160px; height: 160px; margin-bottom: 1rem; }
+      .disc { width: 140px; height: 140px; }
+      .tracklist-panel { max-height: 40vh; }
+    }
 
     .spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid #22c55e; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -538,6 +571,7 @@
       const [sdkError, setSdkError] = useState("");
       const playerRef = useRef(null);
       const intervalRef = useRef(null);
+      const trackListRef = useRef(null);
 
       // Check URL for OAuth PKCE callback (?code=...)
       useEffect(() => {
@@ -845,6 +879,13 @@
         return () => player.removeListener("player_state_changed", handleStateChange);
       }, [next, scanMode]);
 
+      // Auto-scroll track list to keep current track visible
+      useEffect(() => {
+        if (!trackListRef.current) return;
+        const active = trackListRef.current.querySelector(".track-row.active");
+        if (active) active.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }, [currentIdx]);
+
       const current = tracks[currentIdx];
       const pct = scanMode ? (elapsed / SCAN_SECONDS) * 100 : 0;
 
@@ -888,10 +929,10 @@
         );
       }
 
-      // ── Player ──
+      // ── CD Player ──
       return (
         <div className="player">
-          <div className="player-top">
+          <div className="player-header">
             <button onClick={() => {
               setSelectedPlaylist(null); setTracks([]); setIsPlaying(false); setScanMode(false); stopTimer();
               if (deviceId) {
@@ -900,78 +941,100 @@
             }} className="back-btn">
               &larr; {selectedPlaylist.name}
             </button>
+          </div>
 
-            {sdkError && (
-              <div className="error-box" style={{margin:"0 1rem 0.75rem"}}>{sdkError}</div>
-            )}
+          <div className="player-body">
+            {/* Left panel — CD player unit */}
+            <div className="cdplayer-panel">
+              {sdkError && (
+                <div className="error-box" style={{marginBottom:"1rem",width:"100%"}}>{sdkError}</div>
+              )}
 
-            {!sdkReady && !sdkError && (
-              <div className="loading-row" style={{padding:"0.75rem 0"}}>
-                <div className="spinner"></div>
-                <span className="text-zinc-400 text-sm">Connecting to Spotify...</span>
-              </div>
-            )}
-
-            {loading ? (
-              <div className="loading-row" style={{padding:"3rem 0"}}><div className="spinner"></div> Loading tracks...</div>
-            ) : current ? (
-              <div className="text-center">
-                {current.art ? (
-                  <img src={current.art} alt="" className="art-img" />
-                ) : (
-                  <div className="art-placeholder">&male;</div>
-                )}
-                <div className="track-info">
-                  <h2>{current.name}</h2>
-                  <p className="artist">{current.artist}</p>
-                  <p className="album">{current.album}</p>
+              {!sdkReady && !sdkError && (
+                <div className="loading-row" style={{padding:"0.75rem 0"}}>
+                  <div className="spinner"></div>
+                  <span className="text-zinc-400 text-sm">Connecting to Spotify...</span>
                 </div>
+              )}
 
-                {scanMode && (
-                  <div className="progress-bar">
-                    <div className="progress-track">
-                      <div className="progress-fill" style={{width: Math.min(pct, 100) + "%"}}></div>
-                    </div>
-                    <div className="progress-labels">
-                      <span>{elapsed}s</span>
-                      <span>{SCAN_SECONDS}s</span>
-                    </div>
+              {/* Spinning disc */}
+              <div className="disc-tray">
+                {loading ? (
+                  <div className="loading-row"><div className="spinner"></div></div>
+                ) : (
+                  <div className={"disc" + (isPlaying ? " spinning" : "")}>
+                    {current && current.art ? (
+                      <img src={current.art} alt="" className="disc-art" />
+                    ) : (
+                      <div className="disc-art-placeholder"></div>
+                    )}
+                    <div className="disc-hole"></div>
+                    <div className="disc-ring"></div>
                   </div>
                 )}
               </div>
-            ) : null}
 
-            <div className="controls">
-              <button onClick={prev} className="ctrl-btn" disabled={!sdkReady}>&#x23EE;</button>
-              <button onClick={togglePlay} className="play-btn" disabled={!sdkReady}>{isPlaying ? "\u23F8" : "\u25B6"}</button>
-              <button onClick={next} className="ctrl-btn" disabled={!sdkReady}>&#x23ED;</button>
-              <button onClick={randomTrack} className="ctrl-btn" disabled={!sdkReady} title="Random track">&#x1F500;</button>
-            </div>
-
-            <div className="scan-row">
-              <button onClick={toggleScan} className={"scan-btn " + (scanMode ? "scan-on" : "scan-off")} disabled={!sdkReady}>
-                SCAN {scanMode ? "ON" : "OFF"}
-              </button>
-            </div>
-
-            <p className="track-counter">{currentIdx + 1} / {tracks.length}</p>
-          </div>
-
-          <div className="track-list">
-            {tracks.map((t, i) => (
-              <div key={t.id + "-" + i} onClick={() => playTrack(i)} className={"track-row" + (i === currentIdx ? " active" : "")}>
-                {t.art ? (
-                  <img src={t.art} className="track-thumb" alt="" />
+              {/* LCD display */}
+              <div className="lcd">
+                {current ? (
+                  <div>
+                    <div className="lcd-title">{current.name}</div>
+                    <div className="lcd-artist">{current.artist}</div>
+                    <div className="lcd-album">{current.album}</div>
+                    {scanMode && (
+                      <div className="lcd-progress">
+                        <span>{elapsed}s</span>
+                        <div className="lcd-bar">
+                          <div className="lcd-bar-fill" style={{width: Math.min(pct, 100) + "%"}}></div>
+                        </div>
+                        <span>{SCAN_SECONDS}s</span>
+                      </div>
+                    )}
+                    {!scanMode && !isPlaying && (
+                      <div className="lcd-idle">PAUSED</div>
+                    )}
+                  </div>
                 ) : (
-                  <div className="track-thumb-placeholder">&male;</div>
+                  <div className="lcd-idle">NO DISC</div>
                 )}
-                <div className="track-row-info">
-                  <p className={"track-row-name" + (i === currentIdx ? " playing" : "")}>{t.name}</p>
-                  <p className="track-row-artist">{t.artist}</p>
-                </div>
-                {i === currentIdx && isPlaying && <span className="text-green text-sm">&male;</span>}
               </div>
-            ))}
+
+              {/* Transport controls */}
+              <div className="controls">
+                <button onClick={prev} className="ctrl-btn" disabled={!sdkReady}>&#x23EE;</button>
+                <button onClick={togglePlay} className="play-btn" disabled={!sdkReady}>{isPlaying ? "\u23F8" : "\u25B6"}</button>
+                <button onClick={next} className="ctrl-btn" disabled={!sdkReady}>&#x23ED;</button>
+                <button onClick={randomTrack} className="ctrl-btn" disabled={!sdkReady} title="Random track">&#x1F500;</button>
+              </div>
+
+              <div className="scan-row">
+                <button onClick={toggleScan} className={"scan-btn " + (scanMode ? "scan-on" : "scan-off")} disabled={!sdkReady}>
+                  SCAN {scanMode ? "ON" : "OFF"}
+                </button>
+                <span className="track-counter">{currentIdx + 1} / {tracks.length}</span>
+              </div>
+            </div>
+
+            {/* Right panel — track list */}
+            <div className="tracklist-panel">
+              <div className="tracklist-header">Tracks</div>
+              <div className="track-list" ref={trackListRef}>
+                {tracks.map((t, i) => (
+                  <div key={t.id + "-" + i} onClick={() => playTrack(i)} className={"track-row" + (i === currentIdx ? " active" : "")}>
+                    <span className="track-num">{i + 1}</span>
+                    {t.art ? (
+                      <img src={t.art} className="track-thumb" alt="" loading="lazy" />
+                    ) : (
+                      <div className="track-thumb-placeholder">&#x1F4BF;</div>
+                    )}
+                    <div className="track-row-info">
+                      <p className={"track-row-name" + (i === currentIdx ? " playing" : "")}>{t.name}</p>
+                      <p className="track-row-artist">{t.artist}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       );
