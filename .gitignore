@@ -1,3 +1,4 @@
 .env
 .cache
 playlist_data.json
+/__pycache__
