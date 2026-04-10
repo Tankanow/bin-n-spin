@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPR Scan Player</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script src="https://sdk.scdn.co/spotify-player.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #09090b; color: #fff; min-height: 100vh; }
+    a { color: #22c55e; }
+
+    .screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .card { max-width: 28rem; width: 100%; }
+    .card > * + * { margin-top: 1.25rem; }
+
+    .text-center { text-align: center; }
+    .text-sm { font-size: 0.875rem; }
+    .text-xs { font-size: 0.75rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-2xl { font-size: 1.5rem; }
+    .text-4xl { font-size: 2.25rem; }
+    .font-bold { font-weight: 700; }
+    .font-medium { font-weight: 500; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .text-zinc-300 { color: #d4d4d8; }
+    .text-zinc-400 { color: #a1a1aa; }
+    .text-zinc-500 { color: #71717a; }
+    .text-zinc-600 { color: #52525b; }
+    .text-green { color: #22c55e; }
+    .text-amber { color: #f59e0b; }
+    .text-amber-dark { color: #d97706; }
+    .text-red { color: #fca5a5; }
+
+    .bg-zinc-800 { background: #27272a; }
+    .bg-zinc-900 { background: #18181b; }
+
+    .error-box { background: rgba(127,29,29,0.3); border: 1px solid #991b1b; border-radius: 0.75rem; padding: 0.75rem; font-size: 0.875rem; color: #fca5a5; }
+
+    .btn-green { width: 100%; background: #22c55e; color: #000; font-weight: 700; padding: 0.75rem; border-radius: 9999px; border: none; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .btn-green:hover { background: #4ade80; }
+    .btn-green:disabled { background: #3f3f46; color: #71717a; cursor: default; }
+    .play-btn:disabled { background: #3f3f46; color: #71717a; cursor: default; }
+    .scan-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+    .setup-box { background: #18181b; border-radius: 0.75rem; padding: 1.25rem; }
+    .setup-box > * + * { margin-top: 1rem; }
+    .setup-steps { font-size: 0.75rem; color: #71717a; line-height: 1.8; }
+    .setup-steps code { color: #22c55e; font-size: 0.7rem; word-break: break-all; }
+
+    .input-field { width: 100%; background: #27272a; border: 1px solid #3f3f46; border-radius: 0.5rem; padding: 0.75rem 1rem; color: #fff; font-size: 0.875rem; outline: none; }
+    .input-field:focus { border-color: #22c55e; }
+
+    /* Playlist picker */
+    .picker { min-height: 100vh; padding: 1.5rem; }
+    .picker-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .picker-header-left { display: flex; align-items: center; gap: 0.75rem; }
+    .playlist-btn { width: 100%; background: #18181b; border: none; border-radius: 0.75rem; padding: 1rem; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 1rem; text-align: left; transition: background 0.2s; margin-bottom: 0.75rem; }
+    .playlist-btn:hover { background: #27272a; }
+    .playlist-img { width: 3rem; height: 3rem; border-radius: 0.375rem; object-fit: cover; }
+    .playlist-placeholder { width: 3rem; height: 3rem; border-radius: 0.375rem; background: #27272a; display: flex; align-items: center; justify-content: center; color: #52525b; }
+    .logout-btn { background: none; border: none; color: #71717a; font-size: 0.875rem; cursor: pointer; margin-top: 1rem; }
+    .logout-btn:hover { color: #d4d4d8; }
+
+    /* Player */
+    .player { min-height: 100vh; }
+    .player-top { background: linear-gradient(to bottom, #27272a, #09090b); padding: 1.5rem; }
+    .back-btn { background: none; border: none; color: #a1a1aa; font-size: 0.875rem; cursor: pointer; margin-bottom: 1rem; display: block; }
+    .back-btn:hover { color: #fff; }
+
+    .art-img { width: 14rem; height: 14rem; border-radius: 0.5rem; margin: 0 auto; display: block; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+    .art-placeholder { width: 14rem; height: 14rem; border-radius: 0.5rem; margin: 0 auto; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 3.75rem; color: #52525b; }
+
+    .track-info { text-align: center; margin-top: 1rem; padding: 0 1rem; }
+    .track-info h2 { font-size: 1.125rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-info .artist { color: #a1a1aa; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-info .album { color: #52525b; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .progress-bar { margin: 0.75rem 1rem 0; }
+    .progress-track { width: 100%; background: #27272a; border-radius: 9999px; height: 0.375rem; overflow: hidden; }
+    .progress-fill { background: #22c55e; height: 100%; transition: width 1s linear; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #71717a; margin-top: 0.25rem; }
+
+    .controls { display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem; }
+    .ctrl-btn { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #27272a; border: none; color: #fff; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+    .ctrl-btn:hover { background: #3f3f46; }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: default; }
+    .play-btn { width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #fff; border: none; color: #000; font-size: 1.25rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+    .play-btn:hover { background: #e4e4e7; }
+
+    .scan-row { display: flex; justify-content: center; margin-top: 1.25rem; }
+    .scan-btn { padding: 0.5rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .scan-off { background: transparent; border: 1px solid #52525b; color: #a1a1aa; }
+    .scan-off:hover { border-color: #a1a1aa; color: #e4e4e7; }
+    .scan-on { background: #22c55e; border: 1px solid #22c55e; color: #000; }
+
+    .track-counter { text-align: center; color: #52525b; font-size: 0.75rem; margin-top: 0.5rem; }
+
+    /* Track list */
+    .track-list { max-height: 16rem; overflow-y: auto; }
+    .track-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 1.25rem; cursor: pointer; transition: background 0.2s; }
+    .track-row:hover { background: #18181b; }
+    .track-row.active { background: rgba(39,39,42,0.8); }
+    .track-thumb { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; object-fit: cover; }
+    .track-thumb-placeholder { width: 2.25rem; height: 2.25rem; border-radius: 0.25rem; background: #27272a; display: flex; align-items: center; justify-content: center; color: #52525b; font-size: 0.75rem; }
+    .track-row-info { flex: 1; min-width: 0; }
+    .track-row-info p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-row-name { font-size: 0.875rem; }
+    .track-row-name.playing { color: #22c55e; font-weight: 500; }
+    .track-row-artist { font-size: 0.75rem; color: #71717a; }
+
+    .spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid #22c55e; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row { display: flex; align-items: center; gap: 0.5rem; color: #a1a1aa; justify-content: center; padding: 3rem 0; }
+
+    /* ── CD Flip Book ── */
+    .flipbook-container { min-height: 100vh; padding: 1.5rem 1rem 2rem; max-width: 1100px; margin: 0 auto; }
+    .flipbook-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .flipbook-header-left { display: flex; align-items: center; gap: 0.75rem; }
+    .flipbook-title { font-size: 1.5rem; font-weight: 700; }
+
+    .flipbook-search-wrap { position: relative; margin-bottom: 1.25rem; }
+    .flipbook-search { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.75rem 1rem 0.75rem 2.5rem; color: #fff; font-size: 1rem; outline: none; }
+    .flipbook-search:focus { border-color: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,0.15); }
+    .flipbook-search::placeholder { color: #52525b; }
+    .flipbook-search-icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: #52525b; font-size: 1rem; pointer-events: none; }
+    .flipbook-count { font-size: 0.8rem; color: #52525b; text-align: right; margin-top: 0.35rem; }
+
+    /* Binder frame — open book */
+    .binder-frame { position: relative; background: linear-gradient(135deg, #2a1f14 0%, #1a120a 100%); border: 4px solid #3d2b1f; border-radius: 12px; box-shadow: inset 0 0 40px rgba(0,0,0,0.5), 0 12px 48px rgba(0,0,0,0.6); padding: 28px; min-height: 700px; display: flex; align-items: stretch; }
+    .binder-spine { position: absolute; left: 50%; top: 10px; bottom: 10px; width: 18px; transform: translateX(-50%); background: linear-gradient(90deg, #1a0f06, #2a1a10, #1a0f06); border-left: 1px solid #3d2b1f; border-right: 1px solid #3d2b1f; box-shadow: -4px 0 10px rgba(0,0,0,0.4), 4px 0 10px rgba(0,0,0,0.4); z-index: 20; }
+    .binder-rings { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); width: 14px; display: flex; flex-direction: column; justify-content: center; gap: 80px; z-index: 21; pointer-events: none; }
+    .binder-ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #4a3828; background: #0d0906; }
+
+    /* Book spread: left page + right page side by side */
+    .book-spread { display: flex; width: 100%; position: relative; min-height: 640px; }
+    .book-half { flex: 1; position: relative; min-width: 0; }
+    .book-half-right { perspective: 1800px; perspective-origin: left center; }
+    .book-half-left { perspective: 1800px; perspective-origin: right center; }
+    .book-half-left > * { margin-right: 12px; }
+    .book-half-right > .book-page, .book-half-right > .book-page-empty { margin-left: 12px; }
+
+    /* Static page face (left side shows back of flipped leaf, right side shows front of next) */
+    .book-page { width: 100%; height: 100%; background: linear-gradient(180deg, #1e1e22 0%, #16161a 100%); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 24px 20px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+    .book-page-empty { width: 100%; height: 100%; background: linear-gradient(180deg, rgba(30,30,34,0.3) 0%, rgba(22,22,26,0.3) 100%); border: 1px solid rgba(255,255,255,0.02); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+    /* Flipping leaf — overlays on the right half, flips to the left */
+    .book-leaf { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.645, 0.045, 0.355, 1.0); will-change: transform; }
+    .book-leaf.flipped { transform: rotateY(-180deg); }
+    .book-leaf-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; backface-visibility: hidden; background: linear-gradient(180deg, #1e1e22 0%, #16161a 100%); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 24px 20px 24px 30px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+    .book-leaf-back { transform: rotateY(180deg); padding: 24px 30px 24px 20px; }
+
+    /* CD Sleeve — compact grid card */
+    .cd-sleeve { background: linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.05) 100%); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 14px; cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: hidden; }
+    .cd-sleeve:hover { background: rgba(255,255,255,0.1); transform: scale(1.03); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+    .cd-sleeve:active { transform: scale(0.97); }
+    .cd-sleeve-art { width: 100%; aspect-ratio: 1; border-radius: 6px; object-fit: cover; box-shadow: 0 3px 12px rgba(0,0,0,0.5); }
+    .cd-sleeve-placeholder { width: 100%; aspect-ratio: 1; border-radius: 6px; background: radial-gradient(circle at center, #27272a 30%, #18181b 32%, #18181b 58%, #27272a 60%); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(0,0,0,0.5); }
+    .cd-sleeve-placeholder::after { content: ''; width: 20px; height: 20px; border-radius: 50%; background: #0d0d0f; border: 2px solid #3f3f46; }
+    .cd-sleeve-info { width: 100%; text-align: center; min-width: 0; position: relative; }
+    .cd-sleeve-name { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cd-sleeve-tooltip { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; font-size: 0.85rem; font-weight: 500; padding: 6px 12px; border-radius: 6px; white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); pointer-events: none; z-index: 50; margin-bottom: 6px; }
+    .cd-sleeve:hover .cd-sleeve-tooltip { display: block; }
+    .cd-sleeve-tracks { font-size: 0.8rem; color: #52525b; margin-top: 0.2rem; }
+
+    /* Navigation arrows */
+    .flipbook-nav { display: flex; align-items: center; justify-content: center; gap: 2rem; margin-top: 1.25rem; }
+    .flipbook-nav-btn { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #a1a1aa; font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .flipbook-nav-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .flipbook-nav-btn:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
+    .flipbook-page-info { font-size: 0.95rem; color: #52525b; min-width: 6rem; text-align: center; }
+
+    /* Empty state */
+    .flipbook-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; gap: 0.75rem; color: #52525b; text-align: center; padding: 2rem; }
+    .flipbook-empty-disc { font-size: 3rem; opacity: 0.3; }
+    .flipbook-empty-text { font-size: 0.85rem; }
+
+    @media (max-width: 480px) {
+      .binder-frame { padding: 10px; min-height: 320px; }
+      .book-spread { gap: 16px; min-height: 300px; }
+      .book-leaf-face, .book-page { padding: 8px 6px; gap: 6px; }
+      .cd-sleeve { padding: 5px; gap: 4px; }
+      .cd-sleeve-name { font-size: 0.6rem; }
+      .flipbook-nav-btn { width: 36px; height: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const SCAN_SECONDS = 15;
+    const CLIENT_ID_KEY = "npr_scan_client_id";
+
+    function generateRandomString(len) {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      return Array.from(crypto.getRandomValues(new Uint8Array(len)))
+        .map((b) => chars[b % chars.length])
+        .join("");
+    }
+
+    async function sha256(plain) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(plain);
+      return window.crypto.subtle.digest("SHA-256", data);
+    }
+
+    function base64urlEncode(buffer) {
+      let str = "";
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) str += String.fromCharCode(bytes[i]);
+      return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function buildAuthUrl(clientId, redirectUri) {
+      const codeVerifier = generateRandomString(64);
+      // Store verifier so we can use it after redirect
+      sessionStorage.setItem("pkce_code_verifier", codeVerifier);
+      sessionStorage.setItem("pkce_client_id", clientId);
+      sessionStorage.setItem("pkce_redirect_uri", redirectUri);
+
+      const hashed = await sha256(codeVerifier);
+      const codeChallenge = base64urlEncode(hashed);
+
+      const scope = "playlist-read-private playlist-read-collaborative user-read-email user-read-private streaming user-modify-playback-state user-read-playback-state";
+      const state = generateRandomString(16);
+      const url = new URL("https://accounts.spotify.com/authorize");
+      url.searchParams.set("client_id", clientId);
+      url.searchParams.set("response_type", "code");
+      url.searchParams.set("redirect_uri", redirectUri);
+      url.searchParams.set("scope", scope);
+      url.searchParams.set("state", state);
+      url.searchParams.set("code_challenge_method", "S256");
+      url.searchParams.set("code_challenge", codeChallenge);
+      return url.toString();
+    }
+
+    async function exchangeCodeForToken(code) {
+      const codeVerifier = sessionStorage.getItem("pkce_code_verifier");
+      const clientId = sessionStorage.getItem("pkce_client_id");
+      const redirectUri = sessionStorage.getItem("pkce_redirect_uri");
+
+      const res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: code,
+          redirect_uri: redirectUri,
+          client_id: clientId,
+          code_verifier: codeVerifier,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error_description || "Token exchange failed");
+      }
+
+      const data = await res.json();
+      // Clean up
+      sessionStorage.removeItem("pkce_code_verifier");
+      return data.access_token;
+    }
+
+    // ── CD Flip Book Components ──
+
+    const PLAYLISTS_PER_PAGE = 4;
+
+    function CDSleeve({ playlist, onSelect }) {
+      const img = playlist.images && playlist.images[0] && playlist.images[0].url;
+      return (
+        <div className="cd-sleeve" onClick={() => onSelect(playlist)}>
+          {img ? (
+            <img src={img} className="cd-sleeve-art" alt="" loading="lazy" />
+          ) : (
+            <div className="cd-sleeve-placeholder"></div>
+          )}
+          <div className="cd-sleeve-info">
+            <div className="cd-sleeve-tooltip">{playlist.name}</div>
+            <div className="cd-sleeve-name">{playlist.name}</div>
+            <div className="cd-sleeve-tracks">{playlist.tracks.total} tracks</div>
+          </div>
+        </div>
+      );
+    }
+
+    function PageGrid({ items, onSelect }) {
+      return (
+        <div className="book-page">
+          {items.map((p) => (
+            <CDSleeve key={p.id} playlist={p} onSelect={onSelect} />
+          ))}
+        </div>
+      );
+    }
+
+    function BookLeaf({ frontItems, backItems, onSelect, isFlipped, leafIndex, spread, totalLeaves, flippingIdx, onFlipDone }) {
+      // z-index: actively flipping leaf on top, otherwise stack by distance from spine
+      let zIndex;
+      if (leafIndex === flippingIdx) {
+        zIndex = totalLeaves + 10;
+      } else if (leafIndex < spread) {
+        zIndex = leafIndex + 1;
+      } else {
+        zIndex = totalLeaves - leafIndex;
+      }
+
+      return (
+        <div
+          className={"book-leaf" + (isFlipped ? " flipped" : "")}
+          style={{ zIndex }}
+          onTransitionEnd={() => onFlipDone(leafIndex)}
+        >
+          {/* Front face — visible on the RIGHT side when unflipped */}
+          <div className="book-leaf-face">
+            {frontItems.map((p) => (
+              <CDSleeve key={p.id} playlist={p} onSelect={onSelect} />
+            ))}
+          </div>
+          {/* Back face — visible on the LEFT side when flipped */}
+          <div className="book-leaf-face book-leaf-back">
+            {backItems.map((p) => (
+              <CDSleeve key={p.id} playlist={p} onSelect={onSelect} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function CDFlipBook({ playlists, loading, error, user, onSelect, onLogout }) {
+      // spread = number of leaves flipped to the left
+      const [spread, setSpread] = useState(0);
+      const [flippingIdx, setFlippingIdx] = useState(null);
+      const [searchQuery, setSearchQuery] = useState("");
+      const touchStartX = useRef(0);
+
+      const filtered = playlists.filter((p) =>
+        p.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      // Chunk into pages of 4, then pair into leaves (front + back)
+      const pages = [];
+      for (let i = 0; i < filtered.length; i += PLAYLISTS_PER_PAGE) {
+        pages.push(filtered.slice(i, i + PLAYLISTS_PER_PAGE));
+      }
+      const totalPages = pages.length;
+
+      // Each leaf has 2 pages: front (even index) and back (odd index)
+      const leaves = [];
+      for (let i = 0; i < totalPages; i += 2) {
+        leaves.push({ front: pages[i], back: pages[i + 1] || [] });
+      }
+      const totalLeaves = leaves.length;
+
+      // Total spreads: 0 (nothing flipped, right page only) through totalLeaves (everything flipped, left page only)
+      const totalSpreads = totalLeaves + 1;
+
+      useEffect(() => { setSpread(0); setFlippingIdx(null); }, [searchQuery]);
+      useEffect(() => {
+        if (spread >= totalSpreads && totalSpreads > 0) setSpread(totalSpreads - 1);
+      }, [totalSpreads, spread]);
+
+      const flipForward = useCallback(() => {
+        if (spread >= totalLeaves) return;
+        setFlippingIdx(spread);
+        setSpread((s) => s + 1);
+      }, [spread, totalLeaves]);
+
+      const flipBack = useCallback(() => {
+        if (spread <= 0) return;
+        setFlippingIdx(spread - 1);
+        setSpread((s) => s - 1);
+      }, [spread]);
+
+      const onFlipDone = useCallback((leafIdx) => {
+        setFlippingIdx((cur) => (cur === leafIdx ? null : cur));
+      }, []);
+
+      useEffect(() => {
+        const handler = (e) => {
+          if (e.key === "ArrowRight") flipForward();
+          if (e.key === "ArrowLeft") flipBack();
+        };
+        window.addEventListener("keydown", handler);
+        return () => window.removeEventListener("keydown", handler);
+      }, [flipForward, flipBack]);
+
+      const onTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; };
+      const onTouchEnd = (e) => {
+        const delta = e.changedTouches[0].clientX - touchStartX.current;
+        if (delta < -50) flipForward();
+        if (delta > 50) flipBack();
+      };
+
+      // What's visible: left page = back of leaf (spread-1), right page = front of leaf (spread)
+      const leftPage = spread > 0 && leaves[spread - 1] ? leaves[spread - 1].back : null;
+      const rightPage = spread < totalLeaves && leaves[spread] ? leaves[spread].front : null;
+
+      const renderWindow = 3;
+
+      return (
+        <div className="flipbook-container">
+          <div className="flipbook-header">
+            <div className="flipbook-header-left">
+              <span style={{fontSize:"1.5rem"}}>&#x1F4BF;</span>
+              <span className="flipbook-title">My Collection</span>
+            </div>
+            {user && <span className="text-zinc-500 text-sm">{user.display_name}</span>}
+          </div>
+
+          <div className="flipbook-search-wrap">
+            <span className="flipbook-search-icon">&#x1F50D;</span>
+            <input
+              type="text"
+              className="flipbook-search"
+              placeholder="Search playlists..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {playlists.length > 0 && (
+              <div className="flipbook-count">
+                {filtered.length === playlists.length
+                  ? playlists.length + " playlists"
+                  : filtered.length + " of " + playlists.length}
+              </div>
+            )}
+          </div>
+
+          {loading && (
+            <div className="loading-row"><div className="spinner"></div> Loading playlists...</div>
+          )}
+
+          {error && <div className="error-box">{error}</div>}
+
+          {!loading && totalLeaves === 0 && (
+            <div className="flipbook-empty">
+              <div className="flipbook-empty-disc">&#x1F4BF;</div>
+              <div className="flipbook-empty-text">
+                {searchQuery ? "No playlists match your search" : "No playlists found"}
+              </div>
+            </div>
+          )}
+
+          {!loading && totalLeaves > 0 && (
+            <div
+              className="binder-frame"
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+            >
+              {/* Spine in the center */}
+              <div className="binder-spine">
+                <div className="binder-rings">
+                  <div className="binder-ring"></div>
+                  <div className="binder-ring"></div>
+                  <div className="binder-ring"></div>
+                  <div className="binder-ring"></div>
+                </div>
+              </div>
+
+              <div className="book-spread">
+                {/* Left half — hide static page while a forward flip is landing */}
+                <div className="book-half book-half-left">
+                  {leftPage && leftPage.length > 0 && flippingIdx !== spread - 1 ? (
+                    <PageGrid items={leftPage} onSelect={onSelect} />
+                  ) : (
+                    <div className="book-page-empty"></div>
+                  )}
+                </div>
+
+                {/* Right half — hide static page while a backward flip is landing */}
+                <div className="book-half book-half-right">
+                  {rightPage && rightPage.length > 0 && flippingIdx !== spread ? (
+                    <PageGrid items={rightPage} onSelect={onSelect} />
+                  ) : (
+                    <div className="book-page-empty"></div>
+                  )}
+
+                  {/* Animated leaves — only render within window */}
+                  {leaves.map((leaf, i) =>
+                    Math.abs(i - spread) <= renderWindow || i === flippingIdx ? (
+                      <BookLeaf
+                        key={i}
+                        frontItems={leaf.front}
+                        backItems={leaf.back}
+                        onSelect={onSelect}
+                        isFlipped={i < spread}
+                        leafIndex={i}
+                        spread={spread}
+                        totalLeaves={totalLeaves}
+                        flippingIdx={flippingIdx}
+                        onFlipDone={onFlipDone}
+                      />
+                    ) : null
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {totalSpreads > 1 && (
+            <div className="flipbook-nav">
+              <button onClick={flipBack} className="flipbook-nav-btn" disabled={spread === 0}>&#x25C0;</button>
+              <span className="flipbook-page-info">{spread + 1} / {totalSpreads}</span>
+              <button onClick={flipForward} className="flipbook-nav-btn" disabled={spread >= totalLeaves}>&#x25B6;</button>
+            </div>
+          )}
+
+          <div className="text-center" style={{marginTop:"1rem"}}>
+            <button onClick={onLogout} className="logout-btn">&larr; Log out</button>
+          </div>
+        </div>
+      );
+    }
+
+    function ScanPlayer() {
+      const [token, setToken] = useState(null);
+      const [clientId, setClientId] = useState("0cfef72344844c8fadb8137f7e72de32");
+      const [needsClientId, setNeedsClientId] = useState(false);
+      const [user, setUser] = useState(null);
+      const [playlists, setPlaylists] = useState([]);
+      const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+      const [tracks, setTracks] = useState([]);
+      const [currentIdx, setCurrentIdx] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [scanMode, setScanMode] = useState(false);
+      const [elapsed, setElapsed] = useState(0);
+      const [error, setError] = useState("");
+      const [loading, setLoading] = useState(false);
+      const [deviceId, setDeviceId] = useState(null);
+      const [sdkReady, setSdkReady] = useState(false);
+      const [sdkError, setSdkError] = useState("");
+      const playerRef = useRef(null);
+      const intervalRef = useRef(null);
+
+      // Check URL for OAuth PKCE callback (?code=...)
+      useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        if (code) {
+          // Clean URL immediately
+          window.history.replaceState(null, "", window.location.pathname);
+          setLoading(true);
+          exchangeCodeForToken(code)
+            .then((accessToken) => { setToken(accessToken); })
+            .catch((err) => { setError("Login failed: " + err.message); })
+            .finally(() => { setLoading(false); });
+        }
+      }, []);
+
+      // Fetch user on token
+      useEffect(() => {
+        if (!token) return;
+        fetch("https://api.spotify.com/v1/me", {
+          headers: { Authorization: "Bearer " + token },
+        })
+          .then((r) => { if (!r.ok) throw new Error("bad token"); return r.json(); })
+          .then(setUser)
+          .catch(() => { setToken(null); setError("Token expired. Please log in again."); });
+      }, [token]);
+
+      // Initialize Spotify Web Playback SDK
+      useEffect(() => {
+        if (!token) return;
+
+        const initPlayer = () => {
+          if (playerRef.current) {
+            playerRef.current.connect();
+            return;
+          }
+
+          const player = new Spotify.Player({
+            name: "NPR Scan Player",
+            getOAuthToken: (cb) => { cb(token); },
+            volume: 0.8,
+          });
+
+          player.addListener("initialization_error", ({ message }) => {
+            setSdkError("SDK init error: " + message);
+          });
+          player.addListener("authentication_error", ({ message }) => {
+            setSdkError("Auth error: " + message + ". Is your Spotify Premium active?");
+          });
+          player.addListener("account_error", ({ message }) => {
+            setSdkError("Spotify Premium is required for playback.");
+          });
+          player.addListener("playback_error", ({ message }) => {
+            console.warn("Playback error:", message);
+          });
+
+          player.addListener("ready", ({ device_id }) => {
+            console.log("Spotify SDK ready, device_id:", device_id);
+            setDeviceId(device_id);
+            setSdkReady(true);
+            setSdkError("");
+          });
+
+          player.addListener("not_ready", ({ device_id }) => {
+            console.warn("Device went offline:", device_id);
+            setSdkReady(false);
+          });
+
+          player.connect();
+          playerRef.current = player;
+        };
+
+        if (window.Spotify) {
+          initPlayer();
+        } else {
+          window.onSpotifyWebPlaybackSDKReady = initPlayer;
+        }
+
+        return () => {
+          if (playerRef.current) {
+            playerRef.current.disconnect();
+            playerRef.current = null;
+            setSdkReady(false);
+            setDeviceId(null);
+          }
+        };
+      }, [token]);
+
+      const handleLogin = async () => {
+        const id = clientId.trim();
+        if (!id) return;
+        const redirectUri = window.location.href.split('?')[0].split('#')[0];
+        const url = await buildAuthUrl(id, redirectUri);
+        window.location.href = url;
+      };
+
+      // API helper
+      const api = useCallback(async (path) => {
+        const res = await fetch("https://api.spotify.com/v1" + path, {
+          headers: { Authorization: "Bearer " + token },
+        });
+        if (!res.ok) throw new Error("API " + res.status);
+        return res.json();
+      }, [token]);
+
+      // Connect API helper (supports PUT/POST, handles 204 responses)
+      const connectApi = useCallback(async (method, path, body) => {
+        const res = await fetch("https://api.spotify.com/v1" + path, {
+          method: method,
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok && res.status !== 204) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || "Connect API " + res.status);
+        }
+        if (res.status !== 204) {
+          return res.json().catch(() => null);
+        }
+        return null;
+      }, [token]);
+
+      // Load playlists
+      useEffect(() => {
+        if (!token || !user) return;
+        setLoading(true);
+        setError("");
+        (async () => {
+          try {
+            let all = [];
+            let url = "/me/playlists?limit=50";
+            while (url) {
+              const data = await api(url);
+              all.push(...data.items);
+              url = data.next ? data.next.replace("https://api.spotify.com/v1", "") : null;
+            }
+            if (!all.length) {
+              setError("No playlists found in your Spotify library.");
+            }
+            setPlaylists(all);
+          } catch (e) {
+            setError("Failed to load playlists.");
+          } finally {
+            setLoading(false);
+          }
+        })();
+      }, [token, user, api]);
+
+      // Load tracks
+      useEffect(() => {
+        if (!selectedPlaylist || !token) return;
+        setLoading(true);
+        setTracks([]);
+        setCurrentIdx(0);
+        setIsPlaying(false);
+        setScanMode(false);
+        stopTimer();
+        if (deviceId) {
+          connectApi("PUT", "/me/player/pause?device_id=" + deviceId).catch(() => {});
+        }
+
+        (async () => {
+          try {
+            let all = [];
+            let url = "/playlists/" + selectedPlaylist.id + "/tracks?limit=100";
+            while (url) {
+              const data = await api(url);
+              all.push(
+                ...data.items
+                  .filter((i) => i.track)
+                  .map((i) => ({
+                    id: i.track.id,
+                    name: i.track.name,
+                    artist: i.track.artists.map((a) => a.name).join(", "),
+                    album: i.track.album ? i.track.album.name : "",
+                    art: i.track.album && i.track.album.images && i.track.album.images[0] ? i.track.album.images[0].url : null,
+                    uri: i.track.uri,
+                  }))
+              );
+              url = data.next ? data.next.replace("https://api.spotify.com/v1", "") : null;
+            }
+            setTracks(all);
+          } catch (e) {
+            setError("Failed to load tracks.");
+          } finally {
+            setLoading(false);
+          }
+        })();
+      }, [selectedPlaylist, token, api]);
+
+      // Timer
+      const stopTimer = () => {
+        if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
+      };
+
+      const startTimer = () => {
+        stopTimer();
+        setElapsed(0);
+        intervalRef.current = setInterval(() => { setElapsed((prev) => prev + 1); }, 1000);
+      };
+
+      // Scan auto-advance
+      useEffect(() => {
+        if (scanMode && isPlaying && elapsed >= SCAN_SECONDS) {
+          if (deviceId) {
+            connectApi("PUT", "/me/player/pause?device_id=" + deviceId).catch(() => {});
+          }
+          next();
+        }
+      }, [elapsed, scanMode, isPlaying, deviceId, connectApi]);
+
+      // Playback via Spotify Connect API
+      const playTrack = useCallback(async (idx) => {
+        if (idx < 0 || idx >= tracks.length) {
+          setIsPlaying(false);
+          stopTimer();
+          if (deviceId) {
+            connectApi("PUT", "/me/player/pause?device_id=" + deviceId).catch(() => {});
+          }
+          return;
+        }
+        if (!deviceId) {
+          setSdkError("Spotify player not ready yet. Please wait...");
+          return;
+        }
+        setCurrentIdx(idx);
+        setElapsed(0);
+        const track = tracks[idx];
+
+        try {
+          await connectApi("PUT", "/me/player/play?device_id=" + deviceId, {
+            uris: [track.uri],
+            position_ms: 0,
+          });
+          setIsPlaying(true);
+          startTimer();
+        } catch (err) {
+          console.error("Play failed:", err);
+          if (scanMode) {
+            const nextIdx = idx + 1;
+            if (nextIdx < tracks.length) {
+              setTimeout(() => playTrack(nextIdx), 300);
+            } else {
+              setIsPlaying(false);
+              stopTimer();
+            }
+          }
+        }
+      }, [tracks, scanMode, deviceId, connectApi]);
+
+      const next = useCallback(() => { playTrack(currentIdx + 1); }, [currentIdx, playTrack]);
+      const prev = () => playTrack(Math.max(0, currentIdx - 1));
+      const randomTrack = () => {
+        if (tracks.length <= 1) return;
+        let idx;
+        do { idx = Math.floor(Math.random() * tracks.length); } while (idx === currentIdx);
+        playTrack(idx);
+      };
+
+      const togglePlay = async () => {
+        if (!tracks.length || !deviceId) return;
+        if (isPlaying) {
+          try {
+            await connectApi("PUT", "/me/player/pause?device_id=" + deviceId);
+          } catch (e) { console.warn("Pause failed:", e); }
+          stopTimer();
+          setIsPlaying(false);
+        } else {
+          try {
+            await connectApi("PUT", "/me/player/play?device_id=" + deviceId);
+            setIsPlaying(true);
+            startTimer();
+          } catch (e) {
+            playTrack(currentIdx);
+          }
+        }
+      };
+
+      const toggleScan = () => {
+        const newScan = !scanMode;
+        setScanMode(newScan);
+        if (newScan && !isPlaying && tracks.length) {
+          playTrack(currentIdx);
+        }
+        if (newScan) {
+          setElapsed(0);
+          startTimer();
+        }
+      };
+
+      // Auto-advance when track ends naturally (non-scan mode)
+      useEffect(() => {
+        const player = playerRef.current;
+        if (!player) return;
+        const handleStateChange = (state) => {
+          if (!state) return;
+          if (state.paused && state.position === 0 && state.track_window?.previous_tracks?.length > 0) {
+            if (!scanMode) next();
+          }
+        };
+        player.addListener("player_state_changed", handleStateChange);
+        return () => player.removeListener("player_state_changed", handleStateChange);
+      }, [next, scanMode]);
+
+      const current = tracks[currentIdx];
+      const pct = scanMode ? (elapsed / SCAN_SECONDS) * 100 : 0;
+
+      // ── Login screen ──
+      if (!token) {
+        return (
+          <div className="screen">
+            <div className="card">
+              <div className="text-center">
+                <div className="text-4xl">&#x1F4BF;</div>
+                <h1 className="text-2xl font-bold" style={{marginTop:"0.5rem"}}>NPR Scan Player</h1>
+                <p className="text-zinc-400 text-sm" style={{marginTop:"0.25rem"}}>
+                  Flip through your collection &mdash; {SCAN_SECONDS}s per track
+                </p>
+                <p className="text-zinc-500 text-xs" style={{marginTop:"0.5rem"}}>
+                  Requires Spotify Premium for playback
+                </p>
+              </div>
+
+              {error && <div className="error-box">{error}</div>}
+
+              <button onClick={handleLogin} className="btn-green">
+                Log in with Spotify
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // ── Playlist picker (CD Flip Book) ──
+      if (!selectedPlaylist) {
+        return (
+          <CDFlipBook
+            playlists={playlists}
+            loading={loading}
+            error={error}
+            user={user}
+            onSelect={setSelectedPlaylist}
+            onLogout={() => { setToken(null); setUser(null); setPlaylists([]); setError(""); setNeedsClientId(false); }}
+          />
+        );
+      }
+
+      // ── Player ──
+      return (
+        <div className="player">
+          <div className="player-top">
+            <button onClick={() => {
+              setSelectedPlaylist(null); setTracks([]); setIsPlaying(false); setScanMode(false); stopTimer();
+              if (deviceId) {
+                connectApi("PUT", "/me/player/pause?device_id=" + deviceId).catch(() => {});
+              }
+            }} className="back-btn">
+              &larr; {selectedPlaylist.name}
+            </button>
+
+            {sdkError && (
+              <div className="error-box" style={{margin:"0 1rem 0.75rem"}}>{sdkError}</div>
+            )}
+
+            {!sdkReady && !sdkError && (
+              <div className="loading-row" style={{padding:"0.75rem 0"}}>
+                <div className="spinner"></div>
+                <span className="text-zinc-400 text-sm">Connecting to Spotify...</span>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="loading-row" style={{padding:"3rem 0"}}><div className="spinner"></div> Loading tracks...</div>
+            ) : current ? (
+              <div className="text-center">
+                {current.art ? (
+                  <img src={current.art} alt="" className="art-img" />
+                ) : (
+                  <div className="art-placeholder">&male;</div>
+                )}
+                <div className="track-info">
+                  <h2>{current.name}</h2>
+                  <p className="artist">{current.artist}</p>
+                  <p className="album">{current.album}</p>
+                </div>
+
+                {scanMode && (
+                  <div className="progress-bar">
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{width: Math.min(pct, 100) + "%"}}></div>
+                    </div>
+                    <div className="progress-labels">
+                      <span>{elapsed}s</span>
+                      <span>{SCAN_SECONDS}s</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            <div className="controls">
+              <button onClick={prev} className="ctrl-btn" disabled={!sdkReady}>&#x23EE;</button>
+              <button onClick={togglePlay} className="play-btn" disabled={!sdkReady}>{isPlaying ? "\u23F8" : "\u25B6"}</button>
+              <button onClick={next} className="ctrl-btn" disabled={!sdkReady}>&#x23ED;</button>
+              <button onClick={randomTrack} className="ctrl-btn" disabled={!sdkReady} title="Random track">&#x1F500;</button>
+            </div>
+
+            <div className="scan-row">
+              <button onClick={toggleScan} className={"scan-btn " + (scanMode ? "scan-on" : "scan-off")} disabled={!sdkReady}>
+                SCAN {scanMode ? "ON" : "OFF"}
+              </button>
+            </div>
+
+            <p className="track-counter">{currentIdx + 1} / {tracks.length}</p>
+          </div>
+
+          <div className="track-list">
+            {tracks.map((t, i) => (
+              <div key={t.id + "-" + i} onClick={() => playTrack(i)} className={"track-row" + (i === currentIdx ? " active" : "")}>
+                {t.art ? (
+                  <img src={t.art} className="track-thumb" alt="" />
+                ) : (
+                  <div className="track-thumb-placeholder">&male;</div>
+                )}
+                <div className="track-row-info">
+                  <p className={"track-row-name" + (i === currentIdx ? " playing" : "")}>{t.name}</p>
+                  <p className="track-row-artist">{t.artist}</p>
+                </div>
+                {i === currentIdx && isPlaying && <span className="text-green text-sm">&male;</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<ScanPlayer />);
+  </script>
+</body>
+</html>
