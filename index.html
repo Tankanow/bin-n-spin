@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NPR Scan Player</title>
+  <title>Bin &amp; Spin</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
@@ -104,16 +104,15 @@
     .ctrl-btn:hover { background: linear-gradient(180deg, #3a3a3e, #2a2a2e); color: #fff; }
     .ctrl-btn:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); transform: translateY(1px); }
     .ctrl-btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+    .ctrl-btn-on { background: #22c55e; border-color: #22c55e; color: #000; }
+    .ctrl-btn-on:hover { background: #22c55e; color: #000; }
+    .ctrl-btn-text { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; }
     .play-btn { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(180deg, #333338, #222226); border: 2px solid #4a4a4e; color: #fff; font-size: 1.3rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; box-shadow: 0 3px 8px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08); }
     .play-btn:hover { background: linear-gradient(180deg, #3e3e42, #2a2a2e); }
     .play-btn:active { box-shadow: inset 0 2px 6px rgba(0,0,0,0.6); transform: translateY(1px); }
     .play-btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 
-    .scan-row { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 0.5rem; flex-shrink: 0; }
-    .scan-btn { padding: 0.4rem 1.1rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-    .scan-off { background: transparent; border: 1px solid #3a3a3e; color: #71717a; }
-    .scan-off:hover { border-color: #71717a; color: #a1a1aa; }
-    .scan-on { background: #22c55e; border: 1px solid #22c55e; color: #000; }
+    .scan-row { display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; flex-shrink: 0; }
     .track-counter { color: #52525b; font-size: 0.75rem; flex-shrink: 0; }
 
     /* Right panel — track list */
@@ -563,6 +562,7 @@
       const [currentIdx, setCurrentIdx] = useState(0);
       const [isPlaying, setIsPlaying] = useState(false);
       const [scanMode, setScanMode] = useState(false);
+      const [shuffleMode, setShuffleMode] = useState(false);
       const [elapsed, setElapsed] = useState(0);
       const [error, setError] = useState("");
       const [loading, setLoading] = useState(false);
@@ -610,7 +610,7 @@
           }
 
           const player = new Spotify.Player({
-            name: "NPR Scan Player",
+            name: "Bin & Spin",
             getOAuthToken: (cb) => { cb(token); },
             volume: 0.8,
           });
@@ -825,14 +825,18 @@
         }
       }, [tracks, scanMode, deviceId, connectApi]);
 
-      const next = useCallback(() => { playTrack(currentIdx + 1); }, [currentIdx, playTrack]);
+      const pickNextIdx = useCallback(() => {
+        if (shuffleMode && tracks.length > 1) {
+          let idx;
+          do { idx = Math.floor(Math.random() * tracks.length); } while (idx === currentIdx);
+          return idx;
+        }
+        return currentIdx + 1;
+      }, [shuffleMode, tracks.length, currentIdx]);
+
+      const next = useCallback(() => { playTrack(pickNextIdx()); }, [pickNextIdx, playTrack]);
       const prev = () => playTrack(Math.max(0, currentIdx - 1));
-      const randomTrack = () => {
-        if (tracks.length <= 1) return;
-        let idx;
-        do { idx = Math.floor(Math.random() * tracks.length); } while (idx === currentIdx);
-        playTrack(idx);
-      };
+      const toggleShuffle = () => setShuffleMode(m => !m);
 
       const togglePlay = async () => {
         if (!tracks.length || !deviceId) return;
@@ -896,7 +900,7 @@
             <div className="card">
               <div className="text-center">
                 <div className="text-4xl">&#x1F4BF;</div>
-                <h1 className="text-2xl font-bold" style={{marginTop:"0.5rem"}}>NPR Scan Player</h1>
+                <h1 className="text-2xl font-bold" style={{marginTop:"0.5rem"}}>Bin &amp; Spin</h1>
                 <p className="text-zinc-400 text-sm" style={{marginTop:"0.25rem"}}>
                   Flip through your collection &mdash; {SCAN_SECONDS}s per track
                 </p>
@@ -1004,13 +1008,11 @@
                 <button onClick={prev} className="ctrl-btn" disabled={!sdkReady}>&#x23EE;</button>
                 <button onClick={togglePlay} className="play-btn" disabled={!sdkReady}>{isPlaying ? "\u23F8" : "\u25B6"}</button>
                 <button onClick={next} className="ctrl-btn" disabled={!sdkReady}>&#x23ED;</button>
-                <button onClick={randomTrack} className="ctrl-btn" disabled={!sdkReady} title="Random track">&#x1F500;</button>
+                <button onClick={toggleShuffle} className={"ctrl-btn " + (shuffleMode ? "ctrl-btn-on" : "")} disabled={!sdkReady} title={shuffleMode ? "Shuffle ON" : "Shuffle OFF"}>&#x1F500;</button>
+                <button onClick={toggleScan} className={"ctrl-btn ctrl-btn-text " + (scanMode ? "ctrl-btn-on" : "")} disabled={!sdkReady} title={scanMode ? "Scan ON" : "Scan OFF"}>SCAN</button>
               </div>
 
               <div className="scan-row">
-                <button onClick={toggleScan} className={"scan-btn " + (scanMode ? "scan-on" : "scan-off")} disabled={!sdkReady}>
-                  SCAN {scanMode ? "ON" : "OFF"}
-                </button>
                 <span className="track-counter">{currentIdx + 1} / {tracks.length}</span>
               </div>
             </div>
