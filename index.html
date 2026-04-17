@@ -698,14 +698,25 @@
           if (!res.ok) return;
           const data = await res.json();
           const devices = Array.isArray(data.devices) ? data.devices : [];
-          setAvailableDevices(devices);
+          // Dedupe by device name — Spotify keeps stale SDK registrations around for
+          // a few minutes after tabs close, which shows up as ghost "Bin & Spin"
+          // entries. When a name repeats, keep our own live SDK device, else the
+          // one Spotify reports as active, else whichever came first.
+          const priority = (d) => (d.id === sdkDeviceId ? 2 : d.is_active ? 1 : 0);
+          const dedupedMap = devices.reduce((acc, d) => {
+            const existing = acc.get(d.name);
+            if (!existing || priority(d) > priority(existing)) acc.set(d.name, d);
+            return acc;
+          }, new Map());
+          const deduped = Array.from(dedupedMap.values());
+          setAvailableDevices(deduped);
           setActiveDeviceId((prev) => {
-            if (prev && devices.some((d) => d.id === prev)) return prev;
-            const sdk = devices.find((d) => d.id === sdkDeviceId);
+            if (prev && deduped.some((d) => d.id === prev)) return prev;
+            const sdk = deduped.find((d) => d.id === sdkDeviceId);
             if (sdk) return sdk.id;
-            const active = devices.find((d) => d.is_active);
+            const active = deduped.find((d) => d.is_active);
             if (active) return active.id;
-            return devices[0] ? devices[0].id : null;
+            return deduped[0] ? deduped[0].id : null;
           });
         } catch (e) {
           console.warn("Failed to fetch devices:", e);
